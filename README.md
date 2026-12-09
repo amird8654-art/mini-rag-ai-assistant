@@ -4,11 +4,11 @@ An AI-powered document question-answering application using Retrieval-Augmented 
 
 Overview
 
-This project allows users to enter text or upload documents and ask questions about their content. The application retrieves relevant information and generates answers using an LLM with source citations.
+This project allows users to enter text or upload documents and ask questions about their content. The application retrieves relevant information and generates accurate answers using an LLM with source citations.
 
 Features
 
-- Text input and document upload
+- Text input and document upload (PDF, DOCX, TXT)
 - Document chunking
 - Text embeddings
 - Cloud-hosted vector database
@@ -39,13 +39,14 @@ How It Works
 
 Installation
 
-git clone https://github.com/YOUR_USERNAME/mini-rag-ai-assistant.git
+git clone https://github.com/README.md/mini-rag-ai-assistant.git
+cd mini-rag-ai-assistant
 pip install -r requirements.txt
 streamlit run app.py
 
 Project Status
 
-Currently under development.
+In development.
 
 Author
 
