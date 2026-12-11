@@ -57,6 +57,8 @@ class RAGPipeline:
     def answer(self, question: str):
         query_vector = embed_query(question)
         retrieved = self.store.search(query_vector, RETRIEVAL_TOP_K)
+print("Retrieved chunks:", len(retrieved))
+print("Retrieved data:", retrieved)
         if not retrieved:
             return {
                 "answer": "I couldn't find any indexed documents. Upload a document or paste text in the sidebar first.",
