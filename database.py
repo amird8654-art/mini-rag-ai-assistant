@@ -1,18 +1,43 @@
+
 from supabase import create_client
 from config import SUPABASE_URL, SUPABASE_KEY
+
 
 class VectorStore:
     def __init__(self):
         if not SUPABASE_URL or not SUPABASE_KEY:
-            raise RuntimeError("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in secrets.")
+            raise RuntimeError(
+                "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY."
+            )
+
         self.client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
-    def replace_document_chunks(self, document_id, source_name, chunks, embeddings):
-        """Replace all chunks for a document ID; makes re-indexing idempotent."""
-        self.client.table("document_chunks").delete().eq("document_id", document_id).execute()
+    def replace_document_chunks(
+        self, document_id, source_name, chunks, embeddings
+    ):
+        """Create/update document and replace its chunks."""
 
+        # 1. Create the parent document record
+        self.client.table("documents").upsert(
+            {
+                "id": document_id,
+                "source_name": source_name,
+            },
+            on_conflict="id",
+        ).execute()
+
+        # 2. Delete previous chunks
+        self.client.table("document_chunks") \
+            .delete() \
+            .eq("document_id", document_id) \
+            .execute()
+
+        # 3. Prepare new chunks
         rows = []
-        for index, (content, embedding) in enumerate(zip(chunks, embeddings)):
+
+        for index, (content, embedding) in enumerate(
+            zip(chunks, embeddings)
+        ):
             rows.append({
                 "document_id": document_id,
                 "source_name": source_name,
@@ -21,9 +46,12 @@ class VectorStore:
                 "embedding": embedding,
             })
 
-        # Insert in batches to avoid very large requests.
+        # 4. Insert chunks in batches
         for start in range(0, len(rows), 100):
-            self.client.table("document_chunks").insert(rows[start:start + 100]).execute()
+            self.client.table("document_chunks") \
+                .insert(rows[start:start + 100]) \
+                .execute()
+
         return len(rows)
 
     def search(self, query_embedding, match_count=12):
@@ -34,4 +62,5 @@ class VectorStore:
                 "match_count": match_count,
             },
         ).execute()
+
         return result.data or []
