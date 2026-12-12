@@ -84,25 +84,27 @@ class RAGPipeline:
         }
 
     def answer(self, question):
-        query_vector = embed_query(question)
+    query_vector = embed_query(question)
 
-        retrieved = self.store.search(
-            query_vector, RETRIEVAL_TOP_K
-        )
+    retrieved = self.store.search(
+        query_vector, RETRIEVAL_TOP_K
+    )
 
-        print("Retrieved chunks:", len(retrieved))
-        print("Retrieved data:", retrieved)
+    # ADD these lines
+    import streamlit as st
+    st.write("DEBUG - Retrieved chunks:", len(retrieved))
+    st.write("DEBUG - Retrieved data:", retrieved)
 
-        if not retrieved:
-            return {
-                "answer": (
-                    "I couldn't find any indexed documents. "
-                    "Upload a document or paste text in the sidebar first."
-                ),
-                "sources": []
-            }
+    # KEEP your previous code
+    if not retrieved:
+        return {
+            "answer": "I couldn't find any indexed documents.",
+            "sources": []
+        }
 
-        best = rerank(question, retrieved, FINAL_TOP_K)
+    best = rerank(question, retrieved, FINAL_TOP_K)
+
+    # Continue with your existing code...
 
         context_blocks = []
         sources = []
