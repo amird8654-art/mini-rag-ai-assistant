@@ -9,7 +9,7 @@ from rag_pipeline import RAGPipeline
 # -------------------------
 
 st.set_page_config(
-    page_title="DAK AI | Danish Amir Khan",
+    page_title="DAK.AI | Danish Amir Khan",
     page_icon="✨",
     layout="wide"
 )
