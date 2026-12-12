@@ -20,10 +20,7 @@ class RAGPipeline:
         api_key = get_secret("GEMINI_API_KEY")
 
         if not api_key:
-            raise RuntimeError(
-                "GEMINI_API_KEY is missing. "
-                "Add it to Streamlit Secrets."
-            )
+            raise RuntimeError("GEMINI_API_KEY is missing.")
 
         self.model = get_secret(
             "GEMINI_MODEL",
@@ -33,31 +30,21 @@ class RAGPipeline:
         self.client = genai.Client(api_key=api_key)
 
         self.system_instruction = """
-You are a helpful, intelligent and friendly AI assistant.
-
-Your job is to answer questions on any topic.
-
-Instructions:
-- Give accurate and useful answers.
-- Explain difficult topics in simple language.
-- Use headings, bullet points and numbered steps when useful.
-- Give examples when they help understanding.
-- For programming questions, provide correct code and explain it.
-- For maths questions, show the solution step by step.
-- If you are unsure, clearly say so.
-- Do not invent facts.
-- Remember the conversation context when answering follow-up questions.
-- Keep simple answers concise and detailed answers well organised.
+You are a helpful and intelligent AI assistant.
+Answer questions on any topic.
+Explain difficult concepts simply.
+Give examples and code when useful.
+Solve maths step by step.
+Remember the recent conversation.
+Use clear headings and bullet points.
+Do not invent facts.
 """
 
     def stream_reply(self, messages):
 
         contents = []
 
-        # Keep recent conversation history
-        recent_messages = messages[-20:]
-
-        for message in recent_messages:
+        for message in messages[-20:]:
 
             role = message["role"]
 
@@ -78,22 +65,19 @@ Instructions:
                 )
             )
 
-        response_stream = self.client.models.generate_content_stream(
+        response = self.client.models.generate_content_stream(
             model=self.model,
             contents=contents,
             config=types.GenerateContentConfig(
                 system_instruction=self.system_instruction,
                 temperature=0.7,
-                max_output_tokens=4096,
-            ),
+                max_output_tokens=4096
+            )
         )
 
-        for chunk in response_stream:
+        for chunk in response:
             if chunk.text:
                 yield chunk.text
 
     def answer(self, messages):
-
-        return "".join(
-            self.stream_reply(messages)
-        )
+        return "".join(self.stream_reply(messages))
