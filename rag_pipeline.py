@@ -135,7 +135,7 @@ class RAGPipeline:
                 query_vector,
                 RETRIEVAL_TOP_K
             )
-st.write("SUPABASE RESULT:", retrieved)
+             st.write("SUPABASE RESULT:", retrieved)
 
             # Step 3: Show debugging information
             st.write(
