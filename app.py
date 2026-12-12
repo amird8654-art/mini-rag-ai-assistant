@@ -210,11 +210,11 @@ if prompt:
 
             with st.spinner("Gemini is thinking..."):
 
-                answer = st.write_stream(
-                    pipeline.stream_reply(
-                        st.session_state.messages
-                    )
-                )
+                answer = pipeline.answer(
+    st.session_state.messages
+)
+
+st.markdown(answer)
 
             if not answer:
                 answer = "I couldn't generate a response. Please try again."
