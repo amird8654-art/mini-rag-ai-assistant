@@ -9,14 +9,18 @@ class RAGPipeline:
 
     def __init__(self):
 
+        # Read Gemini API key
         try:
             api_key = st.secrets["GEMINI_API_KEY"]
         except Exception:
             api_key = os.getenv("GEMINI_API_KEY")
 
         if not api_key:
-            raise ValueError("GEMINI_API_KEY is missing.")
+            raise ValueError(
+                "GEMINI_API_KEY is missing. Add it to Streamlit Secrets."
+            )
 
+        # Read model name
         try:
             self.model = st.secrets["GEMINI_MODEL"]
         except Exception:
@@ -28,28 +32,44 @@ class RAGPipeline:
         self.client = genai.Client(api_key=api_key)
 
         self.system_instruction = """
-        You are a helpful general AI assistant.
-        Answer questions on any topic.
-        Explain concepts in simple language.
-        Give examples when useful.
-        For Python, provide working code.
-        For mathematics, explain step by step.
-        Be accurate and do not invent facts.
-        """
+You are a helpful, intelligent and friendly AI assistant.
+
+Answer questions on any topic.
+
+Rules:
+1. Explain difficult concepts in simple language.
+2. Give examples whenever useful.
+3. Write correct Python and programming code.
+4. Solve mathematics step by step.
+5. Use headings and bullet points when helpful.
+6. Remember the recent conversation.
+7. Never invent information.
+8. Give clear and useful answers.
+"""
 
     def answer(self, messages):
 
         contents = []
 
+        # Convert chat history into Gemini format
         for message in messages[-20:]:
 
-            role = message.get("role")
+            role = message.get("role", "")
             content = message.get("content", "")
+
+            # Ensure content is text, not a list
+            if not isinstance(content, str):
+                content = str(content)
+
+            content = content.strip()
+
+            if not content:
+                continue
 
             if role == "assistant":
                 role = "model"
 
-            if role not in ["user", "model"]:
+            if role not in ("user", "model"):
                 continue
 
             contents.append(
@@ -64,6 +84,7 @@ class RAGPipeline:
         if not contents:
             return "Please enter a message."
 
+        # Generate Gemini response
         response = self.client.models.generate_content(
             model=self.model,
             contents=contents,
@@ -77,4 +98,4 @@ class RAGPipeline:
         if response.text:
             return response.text
 
-        return "Gemini returned an empty response."
+        return "Gemini did not return a response. Please try again."
