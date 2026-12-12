@@ -1,7 +1,7 @@
 
 import streamlit as st
 from rag_pipeline import RAGPipeline
-
+import rag_pipeline
 
 st.set_page_config(
     page_title="Gemini AI Assistant",
@@ -58,6 +58,9 @@ def get_pipeline():
 
 try:
     pipeline = get_pipeline()
+
+    st.write("Loaded file:", rag_pipeline.__file__)
+    st.write("Has stream_reply:", hasattr(pipeline, "stream_reply"))
 
 except Exception as error:
     st.error(f"Gemini initialization failed: {error}")
