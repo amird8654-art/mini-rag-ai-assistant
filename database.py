@@ -4,20 +4,22 @@ from config import SUPABASE_URL, SUPABASE_KEY
 
 
 class VectorStore:
+
     def __init__(self):
         if not SUPABASE_URL or not SUPABASE_KEY:
             raise RuntimeError(
                 "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY."
             )
 
-        self.client = create_client(SUPABASE_URL, SUPABASE_KEY)
+        self.client = create_client(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        )
 
     def replace_document_chunks(
         self, document_id, source_name, chunks, embeddings
     ):
-        """Create/update document and replace its chunks."""
-
-        # 1. Create the parent document record
+        # Create or update parent document
         self.client.table("documents").upsert(
             {
                 "id": document_id,
@@ -26,13 +28,13 @@ class VectorStore:
             on_conflict="id",
         ).execute()
 
-        # 2. Delete previous chunks
+        # Delete previous chunks
         self.client.table("document_chunks") \
             .delete() \
             .eq("document_id", document_id) \
             .execute()
 
-        # 3. Prepare new chunks
+        # Prepare chunk rows
         rows = []
 
         for index, (content, embedding) in enumerate(
@@ -46,7 +48,7 @@ class VectorStore:
                 "embedding": embedding,
             })
 
-        # 4. Insert chunks in batches
+        # Insert in batches
         for start in range(0, len(rows), 100):
             self.client.table("document_chunks") \
                 .insert(rows[start:start + 100]) \
@@ -54,21 +56,20 @@ class VectorStore:
 
         return len(rows)
 
-    
-def search(self, query_embedding, match_count=12):
-    try:
-        result = self.client.rpc(
-            "match_document_chunks",
-            {
-                "query_embedding": query_embedding,
-                "match_count": match_count,
-            },
-        ).execute()
+    def search(self, query_embedding, match_count=12):
+        try:
+            result = self.client.rpc(
+                "match_document_chunks",
+                {
+                    "query_embedding": query_embedding,
+                    "match_count": match_count,
+                },
+            ).execute()
 
-        print("SUPABASE RPC RESULT:", result.data)
+            print("SUPABASE RPC RESULT:", result.data)
 
-        return result.data or []
+            return result.data or []
 
-    except Exception as error:
-        print("SUPABASE SEARCH ERROR:", repr(error))
-        raise
+        except Exception as error:
+            print("SUPABASE SEARCH ERROR:", repr(error))
+            raise
