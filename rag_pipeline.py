@@ -1,240 +1,99 @@
 
-import hashlib
-import uuid
-from io import BytesIO
-
+import os
 import streamlit as st
-from pypdf import PdfReader
-from docx import Document
 from google import genai
 from google.genai import types
 
-from config import (
-    GEMINI_API_KEY,
-    GEMINI_MODEL,
-    CHUNK_SIZE,
-    CHUNK_OVERLAP,
-    RETRIEVAL_TOP_K,
-    FINAL_TOP_K,
-)
 
-from chunking import chunk_text
-from embeddings import embed_texts, embed_query
-from reranker import rerank
-from database import VectorStore
+def get_secret(name, default=""):
+    try:
+        value = st.secrets.get(name, default)
+    except Exception:
+        value = default
+
+    return value or os.getenv(name, default)
 
 
 class RAGPipeline:
 
     def __init__(self):
-        if not GEMINI_API_KEY:
+        api_key = get_secret("GEMINI_API_KEY")
+
+        if not api_key:
             raise RuntimeError(
-                "Missing GEMINI_API_KEY in Streamlit secrets."
+                "GEMINI_API_KEY is missing. "
+                "Add it to Streamlit Secrets."
             )
 
-        self.genai_client = genai.Client(
-            api_key=GEMINI_API_KEY
+        self.model = get_secret(
+            "GEMINI_MODEL",
+            "gemini-3.5-flash-lite"
         )
 
-        self.store = VectorStore()
+        self.client = genai.Client(api_key=api_key)
 
-    @staticmethod
-    def extract_text(file_bytes: bytes, filename: str) -> str:
+        self.system_instruction = """
+You are a helpful, intelligent and friendly AI assistant.
 
-        name = filename.lower()
+Your job is to answer questions on any topic.
 
-        if name.endswith(".pdf"):
-            reader = PdfReader(BytesIO(file_bytes))
-
-            text = "\n".join(
-                page.extract_text() or ""
-                for page in reader.pages
-            )
-
-        elif name.endswith(".docx"):
-            document = Document(BytesIO(file_bytes))
-
-            text = "\n".join(
-                paragraph.text
-                for paragraph in document.paragraphs
-            )
-
-        elif name.endswith(".txt"):
-            text = file_bytes.decode(
-                "utf-8",
-                errors="replace"
-            )
-
-        else:
-            raise ValueError(
-                "Unsupported file type. Upload PDF, DOCX or TXT."
-            )
-
-        if not text.strip():
-            raise ValueError(
-                "No readable text found in this document."
-            )
-
-        return text
-
-    def index_text(self, text: str, source_name: str):
-
-        if not text or not text.strip():
-            raise ValueError("Text is empty.")
-
-        chunks = chunk_text(
-            text,
-            CHUNK_SIZE,
-            CHUNK_OVERLAP
-        )
-
-        if not chunks:
-            raise ValueError("No chunks were created.")
-
-        embeddings = embed_texts(chunks)
-
-        if len(chunks) != len(embeddings):
-            raise ValueError(
-                "Number of chunks and embeddings do not match."
-            )
-
-        digest = hashlib.sha256(
-            (source_name + "\n" + text).encode("utf-8")
-        ).hexdigest()
-
-        document_id = str(
-            uuid.uuid5(uuid.NAMESPACE_URL, digest)
-        )
-
-        saved = self.store.replace_document_chunks(
-            document_id,
-            source_name,
-            chunks,
-            embeddings
-        )
-
-        return {
-            "document_id": document_id,
-            "chunks": saved
-        }
-
-    
-            
-                
-    def answer(self, question: str):
-
-        if not question or not question.strip():
-            return {
-                "answer": "Please enter a question.",
-                "sources": []
-            }
-
-        try:
-            # Step 1: Create question embedding
-            query_vector = embed_query(question)
-
-            # Step 2: Search Supabase
-            retrieved = self.store.search(
-                query_vector,
-                RETRIEVAL_TOP_K
-            )
-
-            # Debug information
-            st.write("SUPABASE RESULT:", retrieved)
-            st.write("DEBUG - Retrieved chunks:", len(retrieved))
-            st.write("DEBUG - Retrieved data:", retrieved)
-
-            # Step 3: Check retrieval result
-            if not retrieved:
-                return {
-                    "answer": (
-                        "No indexed documents were found. "
-                        "Please upload and index your document again."
-                    ),
-                    "sources": []
-                }
-
-            # Step 4: Rerank retrieved chunks
-            best = rerank(
-                question,
-                retrieved,
-                FINAL_TOP_K
-            )
-
-            if not best:
-                return {
-                    "answer": "No relevant document chunks found.",
-                    "sources": []
-                }
-
-            # Step 5: Prepare context
-            context_blocks = []
-            sources = []
-
-            for number, item in enumerate(best, start=1):
-                citation = f"S{number}"
-
-                source_name = item.get("source_name", "Unknown")
-                chunk_index = item.get("chunk_index", "Unknown")
-                content = item.get("content", "")
-
-                context_blocks.append(
-                    f"[{citation}] Source: {source_name} "
-                    f"| Chunk: {chunk_index}\n{content}"
-                )
-
-                sources.append({
-                    "citation": citation,
-                    "source": source_name,
-                    "chunk_index": chunk_index,
-                    "content": content,
-                })
-
-            # Step 6: Build Gemini prompt
-            prompt = f"""
-You are a careful document question-answering assistant.
-
-Answer using ONLY the context below.
-Do not invent facts.
-Add inline citations such as [S1].
-
-CONTEXT:
-{chr(10).join(context_blocks)}
-
-QUESTION:
-{question}
-
-ANSWER:
+Instructions:
+- Give accurate and useful answers.
+- Explain difficult topics in simple language.
+- Use headings, bullet points and numbered steps when useful.
+- Give examples when they help understanding.
+- For programming questions, provide correct code and explain it.
+- For maths questions, show the solution step by step.
+- If you are unsure, clearly say so.
+- Do not invent facts.
+- Remember the conversation context when answering follow-up questions.
+- Keep simple answers concise and detailed answers well organised.
 """
 
-            # Step 7: Generate answer
-            response = self.genai_client.models.generate_content(
-                model=GEMINI_MODEL,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=0.2
-                ),
+    def stream_reply(self, messages):
+
+        contents = []
+
+        # Keep recent conversation history
+        recent_messages = messages[-20:]
+
+        for message in recent_messages:
+
+            role = message["role"]
+
+            if role == "assistant":
+                role = "model"
+
+            if role not in ("user", "model"):
+                continue
+
+            contents.append(
+                types.Content(
+                    role=role,
+                    parts=[
+                        types.Part.from_text(
+                            text=message["content"]
+                        )
+                    ]
+                )
             )
 
-            answer_text = (
-                response.text
-                or "The model returned an empty response."
-            )
+        response_stream = self.client.models.generate_content_stream(
+            model=self.model,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=self.system_instruction,
+                temperature=0.7,
+                max_output_tokens=4096,
+            ),
+        )
 
-            return {
-                "answer": answer_text,
-                "sources": sources
-            }
+        for chunk in response_stream:
+            if chunk.text:
+                yield chunk.text
 
-        except Exception as error:
-            st.error(
-                f"RAG pipeline error: {type(error).__name__}: {error}"
-            )
+    def answer(self, messages):
 
-            return {
-                "answer": (
-                    "Something went wrong while searching "
-                    "or generating the answer. See the error above."
-                ),
-                "sources": []
-            }
+        return "".join(
+            self.stream_reply(messages)
+        )
