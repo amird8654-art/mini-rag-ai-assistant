@@ -1,5 +1,6 @@
 
 import streamlit as st
+import streamlit.components.v1 as components
 from rag_pipeline import RAGPipeline
 
 
@@ -20,6 +21,7 @@ st.set_page_config(
 
 st.markdown("""
 <style>
+
 .block-container {
     max-width: 950px;
     padding-top: 2rem;
@@ -56,6 +58,19 @@ st.markdown("""
     font-size: 0.9rem;
     margin-bottom: 2rem;
 }
+
+html {
+    scroll-behavior: smooth;
+}
+
+[data-testid="stAppViewContainer"] {
+    overflow-y: auto;
+}
+
+[data-testid="stChatMessage"] {
+    scroll-margin-bottom: 100px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -193,6 +208,37 @@ for message in st.session_state.messages:
 
 
 # -------------------------
+# Auto-scroll Helper
+# -------------------------
+
+def scroll_to_bottom():
+
+    components.html(
+        """
+        <script>
+        const parentWindow = window.parent;
+        const scrollPage = () => {
+            const container = parentWindow.document
+                .querySelector('[data-testid="stAppViewContainer"]');
+
+            if (container) {
+                container.scrollTo({
+                    top: container.scrollHeight,
+                    behavior: "smooth"
+                });
+            }
+        };
+
+        scrollPage();
+        setTimeout(scrollPage, 300);
+        setTimeout(scrollPage, 800);
+        </script>
+        """,
+        height=0
+    )
+
+
+# -------------------------
 # User Input
 # -------------------------
 
@@ -216,7 +262,7 @@ if prompt:
 
         try:
 
-            with st.spinner("DAK AI is thinking..."):
+            with st.spinner("✨ DAK AI is thinking..."):
 
                 answer = pipeline.answer(
                     st.session_state.messages
@@ -228,6 +274,8 @@ if prompt:
                 "role": "assistant",
                 "content": answer
             })
+
+            scroll_to_bottom()
 
         except Exception as error:
 
