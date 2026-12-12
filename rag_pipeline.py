@@ -118,6 +118,9 @@ class RAGPipeline:
             "chunks": saved
         }
 
+    
+            
+                
     def answer(self, question: str):
 
         if not question or not question.strip():
@@ -135,20 +138,13 @@ class RAGPipeline:
                 query_vector,
                 RETRIEVAL_TOP_K
             )
-             st.write("SUPABASE RESULT:", retrieved)
 
-            # Step 3: Show debugging information
-            st.write(
-                "DEBUG - Retrieved chunks:",
-                len(retrieved)
-            )
+            # Debug information
+            st.write("SUPABASE RESULT:", retrieved)
+            st.write("DEBUG - Retrieved chunks:", len(retrieved))
+            st.write("DEBUG - Retrieved data:", retrieved)
 
-            st.write(
-                "DEBUG - Retrieved data:",
-                retrieved
-            )
-
-            # Step 4: Check retrieval result
+            # Step 3: Check retrieval result
             if not retrieved:
                 return {
                     "answer": (
@@ -158,7 +154,7 @@ class RAGPipeline:
                     "sources": []
                 }
 
-            # Step 5: Rerank retrieved chunks
+            # Step 4: Rerank retrieved chunks
             best = rerank(
                 question,
                 retrieved,
@@ -171,24 +167,15 @@ class RAGPipeline:
                     "sources": []
                 }
 
-            # Step 6: Prepare context
+            # Step 5: Prepare context
             context_blocks = []
             sources = []
 
             for number, item in enumerate(best, start=1):
-
                 citation = f"S{number}"
 
-                source_name = item.get(
-                    "source_name",
-                    "Unknown"
-                )
-
-                chunk_index = item.get(
-                    "chunk_index",
-                    "Unknown"
-                )
-
+                source_name = item.get("source_name", "Unknown")
+                chunk_index = item.get("chunk_index", "Unknown")
                 content = item.get("content", "")
 
                 context_blocks.append(
@@ -203,19 +190,13 @@ class RAGPipeline:
                     "content": content,
                 })
 
-            # Step 7: Build Gemini prompt
+            # Step 6: Build Gemini prompt
             prompt = f"""
 You are a careful document question-answering assistant.
 
-Answer the user's question using ONLY the context below.
-
-If the context does not contain the answer,
-say that you cannot find the answer in the indexed documents.
-
+Answer using ONLY the context below.
 Do not invent facts.
-
-Add inline citations such as [S1]
-after claims supported by a source.
+Add inline citations such as [S1].
 
 CONTEXT:
 {chr(10).join(context_blocks)}
@@ -226,7 +207,7 @@ QUESTION:
 ANSWER:
 """
 
-            # Step 8: Generate answer
+            # Step 7: Generate answer
             response = self.genai_client.models.generate_content(
                 model=GEMINI_MODEL,
                 contents=prompt,
