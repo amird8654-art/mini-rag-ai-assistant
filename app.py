@@ -3,15 +3,19 @@ import streamlit as st
 from rag_pipeline import RAGPipeline
 
 
+# -------------------------
+# DAK AI Page Configuration
+# -------------------------
+
 st.set_page_config(
-    page_title="Gemini AI Assistant",
+    page_title="DAK AI | Danish Amir Khan",
     page_icon="✨",
     layout="wide"
 )
 
 
 # -------------------------
-# Modern styling
+# Modern DAK AI Styling
 # -------------------------
 
 st.markdown("""
@@ -21,18 +25,35 @@ st.markdown("""
     padding-top: 2rem;
     padding-bottom: 5rem;
 }
+
 [data-testid="stSidebar"] {
     border-right: 1px solid rgba(128,128,128,0.2);
 }
+
 .main-title {
     text-align: center;
     font-size: 2.2rem;
     font-weight: 700;
     margin-top: 3rem;
 }
+
 .subtitle {
     text-align: center;
     color: gray;
+    margin-bottom: 2rem;
+}
+
+.brand-name {
+    text-align: center;
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin-bottom: 0;
+}
+
+.brand-tagline {
+    text-align: center;
+    color: gray;
+    font-size: 0.9rem;
     margin-bottom: 2rem;
 }
 </style>
@@ -53,13 +74,14 @@ try:
 
 except Exception as error:
     st.error(
-        f"Gemini initialization error: {type(error).__name__}: {error}"
+        f"DAK AI initialization error: "
+        f"{type(error).__name__}: {error}"
     )
     st.stop()
 
 
 # -------------------------
-# Chat history
+# Chat History
 # -------------------------
 
 if "messages" not in st.session_state:
@@ -72,8 +94,10 @@ if "messages" not in st.session_state:
 
 with st.sidebar:
 
-    st.title("✨ Gemini AI")
-    st.caption("Your personal AI assistant")
+    st.title("✨ DAK AI")
+    st.caption("By Danish Amir Khan")
+
+    st.divider()
 
     if st.button("＋ New Chat", use_container_width=True):
         st.session_state.messages = []
@@ -81,31 +105,48 @@ with st.sidebar:
 
     st.divider()
 
-    st.write("Messages:", len(st.session_state.messages))
+    st.write("💬 Messages:", len(st.session_state.messages))
 
     if st.button("Clear Chat", use_container_width=True):
         st.session_state.messages = []
         st.rerun()
 
     st.divider()
+
     st.caption("Powered by Google Gemini")
-    st.caption("General AI mode")
+    st.caption("Your Personal AI Assistant")
+    st.caption("© 2026 DAK AI")
 
 
 # -------------------------
-# Welcome screen
+# Welcome Screen
 # -------------------------
 
 if not st.session_state.messages:
 
     st.markdown(
-        '<div class="main-title">✨ How can I help you today?</div>',
+        '<div class="brand-name">✨ DAK AI</div>',
+        unsafe_allow_html=True
+    )
+
+    st.markdown(
+        '<div class="brand-tagline">'
+        'Created by Danish Amir Khan'
+        '</div>',
+        unsafe_allow_html=True
+    )
+
+    st.markdown(
+        '<div class="main-title">'
+        'How can I help you today?'
+        '</div>',
         unsafe_allow_html=True
     )
 
     st.markdown(
         '<div class="subtitle">'
-        'Ask anything. Learn something new. Create something amazing.'
+        'Ask anything. Learn something new. '
+        'Create something amazing.'
         '</div>',
         unsafe_allow_html=True
     )
@@ -142,7 +183,7 @@ if not st.session_state.messages:
 
 
 # -------------------------
-# Display conversation
+# Display Conversation
 # -------------------------
 
 for message in st.session_state.messages:
@@ -152,10 +193,10 @@ for message in st.session_state.messages:
 
 
 # -------------------------
-# User input
+# User Input
 # -------------------------
 
-prompt = st.chat_input("Message Gemini...")
+prompt = st.chat_input("Message DAK AI...")
 
 if "pending_prompt" in st.session_state:
     prompt = st.session_state.pop("pending_prompt")
@@ -175,7 +216,7 @@ if prompt:
 
         try:
 
-            with st.spinner("Gemini is thinking..."):
+            with st.spinner("DAK AI is thinking..."):
 
                 answer = pipeline.answer(
                     st.session_state.messages
@@ -191,5 +232,5 @@ if prompt:
         except Exception as error:
 
             st.error(
-                f"Gemini error: {type(error).__name__}: {error}"
+                f"DAK AI error: {type(error).__name__}: {error}"
             )
