@@ -1,15 +1,12 @@
 
 import streamlit as st
 from rag_pipeline import RAGPipeline
-import rag_pipeline
 
 st.set_page_config(
     page_title="Gemini AI Assistant",
     page_icon="✨",
-    layout="wide",
-    initial_sidebar_state="expanded"
+    layout="wide"
 )
-
 
 # -------------------------------
 # Custom styling
@@ -17,32 +14,28 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-    .block-container {
-        max-width: 950px;
-        padding-top: 2rem;
-        padding-bottom: 5rem;
-    }
-
-    [data-testid="stSidebar"] {
-        border-right: 1px solid rgba(128,128,128,0.2);
-    }
-
-    .main-title {
-        text-align: center;
-        font-size: 2.1rem;
-        font-weight: 700;
-        margin-top: 2rem;
-    }
-
-    .subtitle {
-        text-align: center;
-        color: gray;
-        margin-bottom: 2rem;
-    }
-
-    .stChatMessage {
-        border-radius: 16px;
-    }
+.block-container {
+    max-width: 950px;
+    padding-top: 2rem;
+    padding-bottom: 5rem;
+}
+[data-testid="stSidebar"] {
+    border-right: 1px solid rgba(128,128,128,0.2);
+}
+.main-title {
+    text-align: center;
+    font-size: 2.1rem;
+    font-weight: 700;
+    margin-top: 2rem;
+}
+.subtitle {
+    text-align: center;
+    color: gray;
+    margin-bottom: 2rem;
+}
+.stChatMessage {
+    border-radius: 16px;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -59,11 +52,10 @@ def get_pipeline():
 try:
     pipeline = get_pipeline()
 
-    st.write("Loaded file:", rag_pipeline.__file__)
-    st.write("Has stream_reply:", hasattr(pipeline, "stream_reply"))
-
 except Exception as error:
-    st.error(f"Gemini initialization failed: {error}")
+    st.error(
+        f"Gemini initialization failed: {type(error).__name__}: {error}"
+    )
     st.stop()
 
 
@@ -74,7 +66,6 @@ except Exception as error:
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-
 # -------------------------------
 # Sidebar
 # -------------------------------
@@ -82,21 +73,16 @@ if "messages" not in st.session_state:
 with st.sidebar:
 
     st.title("✨ Gemini AI")
-
     st.caption("Your personal AI assistant")
 
     if st.button("＋ New chat", use_container_width=True):
-
         st.session_state.messages = []
         st.rerun()
 
     st.divider()
 
     st.subheader("Conversation")
-
-    st.write(
-        f"Messages: {len(st.session_state.messages)}"
-    )
+    st.write(f"Messages: {len(st.session_state.messages)}")
 
     if st.button("Clear conversation", use_container_width=True):
         st.session_state.messages = []
@@ -105,10 +91,7 @@ with st.sidebar:
     st.divider()
 
     st.caption("Powered by Google Gemini")
-
-    st.caption(
-        "General AI mode: ask questions about anything."
-    )
+    st.caption("General AI mode: ask questions about anything.")
 
 
 # -------------------------------
@@ -134,38 +117,28 @@ if not st.session_state.messages:
     col1, col2 = st.columns(2)
 
     with col1:
-        if st.button(
-            "🐍 Explain Python simply",
-            use_container_width=True
-        ):
+
+        if st.button("🐍 Explain Python simply", use_container_width=True):
             st.session_state.pending_prompt = (
                 "Teach me Python from the beginning with examples."
             )
             st.rerun()
 
-        if st.button(
-            "🧮 Solve a maths problem",
-            use_container_width=True
-        ):
+        if st.button("🧮 Solve a maths problem", use_container_width=True):
             st.session_state.pending_prompt = (
                 "Teach me how to solve quadratic equations."
             )
             st.rerun()
 
     with col2:
-        if st.button(
-            "💡 Give me business ideas",
-            use_container_width=True
-        ):
+
+        if st.button("💡 Give me business ideas", use_container_width=True):
             st.session_state.pending_prompt = (
                 "Suggest practical small business ideas."
             )
             st.rerun()
 
-        if st.button(
-            "💻 Write some code",
-            use_container_width=True
-        ):
+        if st.button("💻 Write some code", use_container_width=True):
             st.session_state.pending_prompt = (
                 "Write a simple Python calculator with explanation."
             )
@@ -179,7 +152,6 @@ if not st.session_state.messages:
 for message in st.session_state.messages:
 
     with st.chat_message(message["role"]):
-
         st.markdown(message["content"])
 
 
@@ -190,11 +162,8 @@ for message in st.session_state.messages:
 prompt = st.chat_input("Message Gemini...")
 
 if "pending_prompt" in st.session_state:
-
     prompt = st.session_state.pop("pending_prompt")
 
-
-        
 if prompt:
 
     st.session_state.messages.append({
@@ -208,6 +177,7 @@ if prompt:
     with st.chat_message("assistant"):
 
         try:
+
             with st.spinner("Gemini is thinking..."):
 
                 answer = pipeline.answer(
