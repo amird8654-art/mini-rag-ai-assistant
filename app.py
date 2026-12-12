@@ -194,7 +194,7 @@ if "pending_prompt" in st.session_state:
     prompt = st.session_state.pop("pending_prompt")
 
 
-
+        
 if prompt:
 
     st.session_state.messages.append({
@@ -206,8 +206,10 @@ if prompt:
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
+
         try:
             with st.spinner("Gemini is thinking..."):
+
                 answer = pipeline.answer(
                     st.session_state.messages
                 )
@@ -220,14 +222,7 @@ if prompt:
             })
 
         except Exception as error:
+
             st.error(
                 f"Gemini error: {type(error).__name__}: {error}"
             )
-
-
-            st.error(error_message)
-
-            st.session_state.messages.append({
-                "role": "assistant",
-                "content": error_message
-            })
