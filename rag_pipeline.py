@@ -8,58 +8,73 @@ from google.genai import types
 class RAGPipeline:
 
     def __init__(self):
-        api_key = st.secrets.get(
-            "GEMINI_API_KEY",
-            os.getenv("GEMINI_API_KEY", "")
-        )
+
+        try:
+            api_key = st.secrets["GEMINI_API_KEY"]
+        except Exception:
+            api_key = os.getenv("GEMINI_API_KEY")
 
         if not api_key:
-            raise RuntimeError("GEMINI_API_KEY is missing.")
+            raise ValueError("GEMINI_API_KEY is missing.")
 
-        self.model = st.secrets.get(
-            "GEMINI_MODEL",
-            "gemini-3.5-flash-lite"
-        )
+        try:
+            self.model = st.secrets["GEMINI_MODEL"]
+        except Exception:
+            self.model = os.getenv(
+                "GEMINI_MODEL",
+                "gemini-3.5-flash-lite"
+            )
 
         self.client = genai.Client(api_key=api_key)
 
-    def stream_reply(self, messages):
+        self.system_instruction = """
+        You are a helpful general AI assistant.
+        Answer questions on any topic.
+        Explain concepts in simple language.
+        Give examples when useful.
+        For Python, provide working code.
+        For mathematics, explain step by step.
+        Be accurate and do not invent facts.
+        """
+
+    def answer(self, messages):
+
         contents = []
 
         for message in messages[-20:]:
-            role = message["role"]
+
+            role = message.get("role")
+            content = message.get("content", "")
 
             if role == "assistant":
                 role = "model"
 
-            if role in ("user", "model"):
-                contents.append(
-                    types.Content(
-                        role=role,
-                        parts=[
-                            types.Part.from_text(
-                                text=message["content"]
-                            )
-                        ]
-                    )
-                )
+            if role not in ["user", "model"]:
+                continue
 
-        response = self.client.models.generate_content_stream(
+            contents.append(
+                types.Content(
+                    role=role,
+                    parts=[
+                        types.Part.from_text(text=content)
+                    ]
+                )
+            )
+
+        if not contents:
+            return "Please enter a message."
+
+        response = self.client.models.generate_content(
             model=self.model,
             contents=contents,
             config=types.GenerateContentConfig(
-                system_instruction=(
-                    "You are a helpful general AI assistant. "
-                    "Answer clearly with examples when useful."
-                ),
+                system_instruction=self.system_instruction,
                 temperature=0.7,
                 max_output_tokens=4096
             )
         )
 
-        for chunk in response:
-            if chunk.text:
-                yield chunk.text
+        if response.text:
+            return response.text
 
-    def answer(self, messages):
-        return "".join(self.stream_reply(messages))
+        return "Gemini returned an empty response."
