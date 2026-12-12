@@ -54,7 +54,9 @@ class VectorStore:
 
         return len(rows)
 
-    def search(self, query_embedding, match_count=12):
+    
+def search(self, query_embedding, match_count=12):
+    try:
         result = self.client.rpc(
             "match_document_chunks",
             {
@@ -63,4 +65,10 @@ class VectorStore:
             },
         ).execute()
 
+        print("SUPABASE RPC RESULT:", result.data)
+
         return result.data or []
+
+    except Exception as error:
+        print("SUPABASE SEARCH ERROR:", repr(error))
+        raise
